@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Luźna szczęka</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Inter:wght@400;500&display=swap">
+<style>
+/* Layout: single calm column; one screen at a time (home → rating → session → summary) */
+:root{
+  --bg:#eef3f4;--card:#ffffff;--fg:#17262b;--muted:#5b6d73;--line:#d5e0e2;
+  --accent:#0e7c74;--accent-soft:#d7efec;--on-accent:#ffffff;
+  --tense:#c0622f;--tense-soft:#f8e6dc;--before:#b8c6c9;
+  --display:"Outfit",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1a1d;--card:#172529;--fg:#e4eef0;--muted:#97abb0;--line:#263a3f;
+  --accent:#4fc4b8;--accent-soft:#123d3a;--on-accent:#06302c;
+  --tense:#f0a072;--tense-soft:#45230f;--before:#3d5257;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1a1d;--card:#172529;--fg:#e4eef0;--muted:#97abb0;--line:#263a3f;
+  --accent:#4fc4b8;--accent-soft:#123d3a;--on-accent:#06302c;
+  --tense:#f0a072;--tense-soft:#45230f;--before:#3d5257;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--body)}
+main{max-width:560px;margin:0 auto;padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font:600 30px/1.2 var(--display);margin:0;text-wrap:balance}
+h2{font:500 22px/1.3 var(--display);margin:0;text-wrap:balance}
+p{margin:0}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+button{font:500 16px var(--body);padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:18px;padding:16px 20px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1 1 auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats b{display:block;font:600 28px var(--display);font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--muted)}
+.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.scale button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 4px}
+.scale b{font:600 26px var(--display)}
+.scale small{font-size:11px;color:var(--muted);text-align:center;line-height:1.2}
+.bar{display:flex;gap:4px}
+.bar i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.bar i.done{background:var(--accent)}
+.bar i.now{background:var(--accent);opacity:.45}
+.stepno{font-size:13px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.timer{position:relative;width:min(260px,70vw);aspect-ratio:1;margin:8px auto;max-width:100%}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer .cue{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px}
+.cue b{font:600 26px/1.2 var(--display);text-wrap:balance}
+.cue span{font:500 15px var(--body);color:var(--muted);font-variant-numeric:tabular-nums}
+.breath{position:absolute;inset:18%;border-radius:50%;background:var(--accent-soft);transform:scale(.6);transition:transform 4s ease-in-out}
+.tense .cue b{color:var(--tense)}
+.tense .breath{background:var(--tense-soft)}
+.instr{font-size:18px;line-height:1.55}
+.next{font-size:14px;color:var(--muted)}
+.big{font:600 44px var(--display);font-variant-numeric:tabular-nums}
+.ba{display:flex;align-items:center;justify-content:center;gap:16px}
+.ba div{text-align:center}
+.ba small{display:block;color:var(--muted);font-size:13px}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tip{background:var(--accent-soft);border-radius:12px;padding:14px}
+@media (prefers-reduced-motion:reduce){.breath{transition:none}}
+</style>
+
+<main>
+  <!-- HOME -->
+  <section id="home" style="display:contents">
+    <div>
+      <h1>Luźna szczęka</h1>
+      <p class="muted">10 minut ćwiczeń na bruksizm. Ekran prowadzi Cię krok po kroku. Krótki sygnał dźwiękowy mówi, kiedy zmienić ruch.</p>
+    </div>
+    <button class="primary" id="startBtn">Zacznij sesję (10 min)</button>
+    <a href="../" style="color:var(--accent);font-weight:500">Zdjęcia i pomiar szczęki →</a>
+    <div class="card">
+      <div class="stats">
+        <div><b id="stStreak">0</b><span>dni z rzędu</span></div>
+        <div><b id="stTotal">0</b><span>sesji razem</span></div>
+        <div><b id="stDrop">–</b><span>średnio mniej napięcia</span></div>
+      </div>
+      <div class="chart" id="chartBox">
+        <p class="muted" id="chartEmpty">Tu zobaczysz swoje sesje: napięcie przed i po. Po pierwszej sesji pojawi się wykres.</p>
+      </div>
+      <p class="muted" id="loadMsg" hidden></p>
+    </div>
+    <div class="card">
+      <h2>Jak wygląda sesja</h2>
+      <ol class="how">
+        <li>Oceniasz, jak spięta jest szczęka (1–5).</li>
+        <li>10 krótkich ćwiczeń bez użycia rąk: rozluźnianie, oddech, rozciąganie.</li>
+        <li>Oceniasz jeszcze raz i widzisz różnicę.</li>
+      </ol>
+      <p class="muted">Najlepiej codziennie, np. wieczorem. Mięsień słabnie, kiedy przestajesz go ciągle napinać.</p>
+    </div>
+      <details class="card">
+      <summary style="cursor:pointer">Importuj dane z innej wersji</summary>
+      <label for="impText" class="muted">Wklej kod danych:</label>
+      <textarea id="impText" rows="3" style="width:100%;font:13px monospace;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px"></textarea>
+      <button id="impBtn">Importuj</button>
+      <p class="muted" id="impMsg" aria-live="polite"></p>
+    </details>
+  </section>
+
+  <!-- RATING -->
+  <section id="rate" hidden>
+    <div class="card">
+      <p class="stepno" id="rateEyebrow">Przed sesją</p>
+      <h2 id="rateQ">Jak bardzo spięta jest teraz Twoja szczęka?</h2>
+      <p class="muted">Skup się na policzkach i oceń, jak bardzo czujesz napięcie.</p>
+      <div class="scale" id="scale"></div>
+    </div>
+  </section>
+
+  <!-- SESSION -->
+  <section id="session" hidden>
+    <div class="bar" id="bar"></div>
+    <div class="card">
+      <p class="stepno" id="stepNo"></p>
+      <h2 id="stepTitle"></h2>
+      <div class="timer" id="timerBox">
+        <div class="breath" id="breath"></div>
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" fill="none" stroke="var(--line)" stroke-width="4"/>
+          <circle id="ring" cx="50" cy="50" r="46" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="0"/>
+        </svg>
+        <div class="cue"><b id="cue"></b><span id="secs"></span></div>
+      </div>
+      <p class="instr" id="stepText"></p>
+      <p class="next" id="nextText"></p>
+      <div class="row">
+        <button id="pauseBtn">Pauza</button>
+        <button id="skipBtn">Następny krok</button>
+      </div>
+      <button id="quitBtn" style="background:none;border:none;color:var(--muted);font-size:14px">Zakończ sesję</button>
+    </div>
+  </section>
+
+  <!-- SUMMARY -->
+  <section id="summary" hidden>
+    <div class="card" style="text-align:center">
+      <p class="stepno">Sesja zrobiona</p>
+      <div class="ba">
+        <div><span class="big" id="sumBefore">–</span><small>przed</small></div>
+        <div class="big muted">→</div>
+        <div><span class="big" id="sumAfter" style="color:var(--accent)">–</span><small>po</small></div>
+      </div>
+      <h2 id="sumMsg"></h2>
+      <p class="muted" id="sumStreak"></p>
+    </div>
+    <div class="card">
+      <h2>Na resztę dnia</h2>
+      <p class="tip" id="sumTip"></p>
+    </div>
+    <button class="primary" id="homeBtn">Gotowe</button>
+  </section>
+</main>
+
+<script>
+(function(){
+const $ = id => document.getElementById(id);
+const show = id => { ["home","rate","session","summary"].forEach(s => { const el=$(s); if(s===id){el.hidden=false; el.style.display = s==="home"?"contents":"flex"; el.style.flexDirection="column"; el.style.gap="16px";} else {el.hidden=true; el.style.display="none";} }); scrollTo(0,0); };
+
+/* ---------- exercises ---------- */
+function cycles(n, parts){ const out=[]; for(let i=0;i<n;i++) parts.forEach((p,j)=>out.push(Object.assign({}, p, {say: i===0 ? p.say : undefined}))); return out; }
+const STEPS = [
+  { title:"Usiądź wygodnie", text:"Opuść ramiona. Połóż dłonie na udach. Oddychaj spokojnie nosem.",
+    phases:[{label:"Opuść ramiona", secs:30}] },
+  { title:"Poczuj mięsień", text:"Skup uwagę na policzkach, przy kącie żuchwy. Za chwilę lekko zaciśniesz zęby.",
+    phases:[{label:"Uwaga na policzki", secs:10},{label:"Zaciśnij lekko", secs:5, say:"Zaciśnij lekko zęby. Poczuj twardy mięsień.", tense:true, tone:"hi"},{label:"Puść", secs:15, say:"Puść. Poczuj, jak mięknie.", tone:"lo"}] },
+  { title:"Napnij i puść", text:"Pięć razy: napnij lekko na pięć sekund, potem puść na dziesięć. Mięsień lepiej się rozluźnia po krótkim napięciu.",
+    phases:[{label:"Przygotuj się", secs:10}].concat(cycles(5,[{label:"Napnij lekko", secs:5, say:"Napnij", tense:true, tone:"hi"},{label:"Puść", secs:10, say:"Puść", tone:"lo"}])) },
+  { title:"Pozycja spoczynkowa", text:"Usta zamknięte. Zęby lekko rozdzielone. Język przyklejony do podniebienia, za górnymi zębami. Szczęka ciężka.",
+    phases:[{label:"Zęby rozdzielone", secs:60}] },
+  { title:"Spokojny oddech", text:"Wdech nosem przez cztery sekundy, wydech przez sześć. Zęby dalej rozdzielone. Śledź kółko.",
+    phases:[{label:"Przygotuj się", secs:8}].concat(cycles(8,[{label:"Wdech nosem", secs:4, breath:"in", tone:"up"},{label:"Wydech powoli", secs:6, breath:"out", tone:"down"}])) },
+  { title:"Luźne wargi", text:"Wypuszczaj powietrze przez luźne, drgające wargi, jak koń: brrr. To rozluźnia całą dolną część twarzy.",
+    phases:[{label:"Przygotuj się", secs:8}].concat(cycles(6,[{label:"Brrr przez wargi", secs:5, tone:"up"},{label:"Wdech nosem", secs:5, tone:"down"}])) },
+  { title:"Powolne ziewanie", text:"Otwórz usta powoli i szeroko, jak przy ziewaniu. Przytrzymaj. Zamknij powoli, zęby się nie stykają.",
+    phases:[{label:"Przygotuj się", secs:8}].concat(cycles(5,[{label:"Otwórz szeroko", secs:4, tone:"up"},{label:"Trzymaj", secs:4},{label:"Zamknij powoli", secs:4, tone:"down"}])) },
+  { title:"Otwieranie z językiem w górze", text:"Język przy podniebieniu przez cały czas. Powoli otwórz usta, przytrzymaj, zamknij. Zęby się nie stykają.",
+    phases:[{label:"Język do góry", secs:9}].concat(cycles(6,[{label:"Otwórz powoli", secs:3, say:"Otwórz", tone:"up"},{label:"Trzymaj", secs:3},{label:"Zamknij, bez stykania", secs:3, tone:"down"}])) },
+  { title:"Żuchwa na boki", text:"Usta lekko otwarte. Delikatnie przesuwaj żuchwę w lewo i w prawo. Bez bólu.",
+    phases:[{label:"Przygotuj się", secs:8}].concat(cycles(4,[{label:"W lewo", secs:4, say:"W lewo", tone:"up"},{label:"W prawo", secs:4, say:"W prawo", tone:"down"}])) },
+  { title:"Ciężka szczęka", text:"Zamknij oczy. Wyobraź sobie, że szczęka jest ciężka i zwisa. Policzki miękkie. Zęby się nie stykają.",
+    phases:[{label:"Zamknij oczy", secs:60}] },
+];
+const TIPS = [
+  "Za każdym razem, gdy bierzesz telefon do ręki, sprawdź: czy zęby się stykają? Jeśli tak, rozdziel je.",
+  "Przy jedzeniu i piciu zęby mogą się stykać. Poza tym: usta zamknięte, zęby osobno.",
+  "Zero gumy do żucia. To trening dla mięśnia, który chcesz zmniejszyć.",
+  "Gdy czujesz stres, sprawdź szczękę. Stres to najczęstszy powód zaciskania.",
+  "Przed snem zrób kilka powolnych ziewnięć i brrr przez wargi. Spięta szczęka wieczorem to spięta szczęka w nocy.",
+];
+
+/* ---------- storage: db (per-person, private) with local fallback ---------- */
+let db=null, uid=null, sessions=[];
+const LS="luzna_sessions";
+function lsRead(){ try{ return JSON.parse(localStorage.getItem(LS))||[]; }catch{ return []; } }
+function lsWrite(a){ try{ localStorage.setItem(LS, JSON.stringify(a)); }catch{} }
+const dayStr = d => d.toLocaleDateString("sv-SE");
+
+async function initStore(){
+  sessions = lsRead(); renderHome();
+  if(!window.claude?.use) return;
+  const timer = setTimeout(()=>{ $("loadMsg").hidden=false; $("loadMsg").textContent="Nie mogę wczytać zapisanych sesji. Działa zapis na tym urządzeniu."; }, 10000);
+  try{
+    const [d,u] = await Promise.all([claude.use("db"), claude.use("user")]);
+    if(!d || !u){ clearTimeout(timer); return; }
+    const id = await u.id();
+    if(!id){ clearTimeout(timer); return; }
+    db=d; uid=id;
+    const snap = await db.collection("data/users/"+uid).get();
+    clearTimeout(timer); $("loadMsg").hidden=true;
+    const remote = snap.docs.filter(x=>x.exists).map(x=>Object.assign({id:x.id}, x.data()));
+    const ids = new Set(remote.map(s=>s.id));
+    const localOnly = sessions.filter(s=>!ids.has(s.id));
+    for(const s of localOnly){ try{ await db.collection("data/users/"+uid).doc(s.id).set(s); }catch{} }
+    sessions = remote.concat(localOnly).sort((a,b)=>a.at<b.at?-1:1);
+    lsWrite(sessions); renderHome();
+  }catch(e){ clearTimeout(timer); }
+}
+async function saveSession(s){
+  sessions.push(s); lsWrite(sessions);
+  if(db && uid){ try{ await db.collection("data/users/"+uid).doc(s.id).set(s); }catch{} }
+}
+
+function streak(){
+  const days = new Set(sessions.map(s=>s.day));
+  const d = new Date(); if(!days.has(dayStr(d))) d.setDate(d.getDate()-1);
+  let n=0; while(days.has(dayStr(d))){ n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+function renderHome(){
+  $("stStreak").textContent = streak();
+  $("stTotal").textContent = sessions.length;
+  const done = sessions.filter(s=>s.after!=null && s.before!=null);
+  if(done.length){
+    const avg = done.reduce((a,s)=>a+(s.before-s.after),0)/done.length;
+    $("stDrop").textContent = (avg>0?"−":"") + Math.abs(avg).toFixed(1);
+  } else $("stDrop").textContent = "–";
+  renderChart(done.slice(-7));
+}
+function renderChart(list){
+  const box=$("chartBox");
+  box.querySelectorAll("svg,.legend").forEach(n=>n.remove());
+  $("chartEmpty").hidden = list.length>0;
+  if(!list.length) return;
+  const W=320,H=130,top=10,base=100,slot=W/7;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Napięcie przed i po ostatnich sesjach">`;
+  for(let v=1;v<=5;v++){ const y=base-(v/5)*(base-top); s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="0.5"/>`; }
+  list.forEach((x,i)=>{
+    const cx=slot*i+slot/2, bw=12;
+    const hb=(x.before/5)*(base-top), ha=(x.after/5)*(base-top);
+    s+=`<rect x="${cx-bw-1}" y="${base-hb}" width="${bw}" height="${hb}" rx="2" fill="var(--before)"/>`;
+    s+=`<rect x="${cx+1}" y="${base-ha}" width="${bw}" height="${ha}" rx="2" fill="var(--accent)"/>`;
+    const d=new Date(x.at); const lab=String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0");
+    s+=`<text x="${cx}" y="${base+18}" text-anchor="middle" font-size="10" fill="var(--muted)">${lab}</text>`;
+  });
+  s+=`</svg>`;
+  box.insertAdjacentHTML("beforeend", s+`<div class="legend"><span><i style="background:var(--before)"></i>przed</span><span><i style="background:var(--accent)"></i>po</span><span>skala 1–5</span></div>`);
+}
+
+/* ---------- voice + sound ---------- */
+let tts=null, voiceOn=false, ac=null;
+function say(text){
+  if(!voiceOn) return;
+  if(tts){ tts.speak(text,{language:"pl"}).catch(e=>{ if(e && e.code==="not_granted"){ tts=null; voiceOn=false; updVoice(); } }); return; }
+  try{
+    if(!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text); u.lang="pl-PL";
+    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith("pl")); if(v) u.voice=v;
+    speechSynthesis.speak(u);
+  }catch{}
+}
+function hush(){ try{ tts&&tts.active()&&tts.stop().catch(()=>{}); }catch{} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch{} }
+function tone(kind){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const f = {hi:740, lo:392, up:523, down:440, done:659}[kind]||523;
+    const o=ac.createOscillator(), g=ac.createGain(); o.type="sine"; o.frequency.value=f;
+    if(kind==="up") o.frequency.linearRampToValueAtTime(f*1.25, ac.currentTime+0.5);
+    if(kind==="down") o.frequency.linearRampToValueAtTime(f*0.8, ac.currentTime+0.5);
+    g.gain.setValueAtTime(0.0001,ac.currentTime); g.gain.exponentialRampToValueAtTime(0.18,ac.currentTime+0.04); g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+0.7);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+0.75);
+  }catch{}
+}
+function updVoice(){}
+
+/* ---------- flow ---------- */
+let cur=null; // {before, after, startedAt}
+function rating(after){
+  show("rate");
+  $("rateEyebrow").textContent = after ? "Po sesji" : "Przed sesją";
+  $("rateQ").textContent = after ? "A teraz? Jak bardzo spięta jest szczęka?" : "Jak bardzo spięta jest teraz Twoja szczęka?";
+  const labels=["luźna","trochę","średnio","mocno","bardzo"];
+  const sc=$("scale"); sc.textContent="";
+  labels.forEach((l,i)=>{ const b=document.createElement("button"); b.id="r"+(i+1);
+    b.innerHTML=`<b>${i+1}</b><small>${l}</small>`;
+    b.onclick=()=>{ if(after){ cur.after=i+1; finish(); } else { cur.before=i+1; startSession(); } };
+    sc.appendChild(b); });
+  if(after) say("Sesja skończona. Oceń, jak spięta jest teraz szczęka.");
+}
+
+let si=0, pi=0, phaseLeft=0, stepLeft=0, stepTotal=0, paused=false, last=0, loop=null, wake=null;
+const totalSecs = STEPS.reduce((a,s)=>a+s.phases.reduce((b,p)=>b+p.secs,0),0);
+function startSession(){
+  show("session");
+  $("bar").textContent=""; STEPS.forEach(()=>$("bar").appendChild(document.createElement("i")));
+  try{ navigator.wakeLock?.request("screen").then(w=>wake=w).catch(()=>{}); }catch{}
+  paused=false; $("pauseBtn").textContent="Pauza";
+  startStep(0);
+  last=performance.now(); clearInterval(loop); loop=setInterval(tick,100);
+}
+function startStep(i){
+  si=i; pi=0;
+  const s=STEPS[i];
+  stepTotal = s.phases.reduce((a,p)=>a+p.secs,0)*1000; stepLeft=stepTotal;
+  [...$("bar").children].forEach((el,k)=>el.className = k<i?"done":k===i?"now":"");
+  $("stepNo").textContent = `Krok ${i+1} z ${STEPS.length}`;
+  $("stepTitle").textContent = s.title;
+  $("stepText").textContent = s.text;
+  $("nextText").textContent = i+1<STEPS.length ? "Następnie: "+STEPS[i+1].title : "To ostatni krok.";
+  if(i>0) tone("done");
+  say(s.title+". "+s.text);
+  startPhase(true);
+}
+function startPhase(first){
+  const p=STEPS[si].phases[pi];
+  phaseLeft=p.secs*1000;
+  $("cue").textContent=p.label;
+  $("timerBox").classList.toggle("tense", !!p.tense);
+  const br=$("breath");
+  if(p.breath){ br.style.transitionDuration=p.secs+"s"; br.style.transform = p.breath==="in"?"scale(1)":"scale(.6)"; }
+  else { br.style.transitionDuration="1s"; br.style.transform = p.tense?"scale(.85)":"scale(.6)"; }
+  if(!first){ if(p.say) say(p.say); if(p.tone) tone(p.tone); }
+}
+function tick(){
+  const now=performance.now(), dt=now-last; last=now;
+  if(paused) return;
+  phaseLeft-=dt; stepLeft-=dt;
+  $("secs").textContent = Math.max(0,Math.ceil(stepLeft/1000))+" s";
+  $("ring").style.strokeDashoffset = String(289*(1-Math.max(0,stepLeft)/stepTotal));
+  if(phaseLeft<=0){
+    if(pi+1<STEPS[si].phases.length){ pi++; startPhase(false); }
+    else nextStep();
+  }
+}
+function nextStep(){
+  if(si+1<STEPS.length) startStep(si+1);
+  else { endLoop(); tone("done"); rating(true); }
+}
+function endLoop(){ clearInterval(loop); loop=null; try{ wake&&wake.release(); }catch{} wake=null; }
+async function finish(){
+  const now=new Date();
+  const s={ id: now.getTime().toString(36)+Math.random().toString(36).slice(2,6), at: now.toISOString(), day: dayStr(now), before: cur.before, after: cur.after, secs: totalSecs };
+  await saveSession(s);
+  show("summary");
+  $("sumBefore").textContent=cur.before; $("sumAfter").textContent=cur.after;
+  const diff=cur.before-cur.after;
+  $("sumMsg").textContent = diff>0 ? `Szczęka luźniejsza o ${diff}. To działa.` : diff===0 ? "Bez zmian dziś. To normalne na początku, mięsień uczy się powoli." : "Dziś trudniej. Zdarza się, jutro będzie lepiej.";
+  const st=streak();
+  $("sumStreak").textContent = st>1 ? `${st} dni z rzędu. Nie przerywaj serii.` : "Pierwszy dzień serii. Wróć jutro, żeby ją przedłużyć.";
+  $("sumTip").textContent = TIPS[sessions.length % TIPS.length];
+  say(diff>0 ? `Świetnie. Szczęka luźniejsza o ${diff}.` : "Dobra robota. Wróć jutro.");
+  renderHome();
+}
+
+$("impBtn").onclick=()=>{
+  try{
+    const arr=JSON.parse($("impText").value.trim());
+    if(!Array.isArray(arr)) throw 0;
+    const ok=arr.filter(x=>x&&typeof x.id==="string"&&typeof x.at==="string"&&typeof x.day==="string"&&[x.before,x.after].every(v=>Number.isInteger(v)&&v>=1&&v<=5));
+    if(!ok.length) throw 0;
+    const ids=new Set(sessions.map(x=>x.id)); let n=0;
+    ok.forEach(x=>{ if(!ids.has(x.id)){ sessions.push({id:x.id,at:x.at,day:x.day,before:x.before,after:x.after,secs:Number(x.secs)||0}); n++; } });
+    sessions.sort((a,b)=>a.at<b.at?-1:1); lsWrite(sessions); renderHome();
+    $("impMsg").textContent = n ? `Zaimportowano sesji: ${n}.` : "Te sesje już tu są.";
+    $("impText").value="";
+  }catch{ $("impMsg").textContent="To nie wygląda na poprawny kod danych. Skopiuj go jeszcze raz w całości."; }
+};
+$("startBtn").onclick=()=>{ cur={}; try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); }catch{} rating(false); say("Zaczynamy. Najpierw oceń, jak spięta jest teraz Twoja szczęka."); };
+$("pauseBtn").onclick=()=>{ paused=!paused; $("pauseBtn").textContent = paused?"Wznów":"Pauza"; if(paused) hush(); };
+$("skipBtn").onclick=()=>{ hush(); nextStep(); };
+$("quitBtn").onclick=()=>{ endLoop(); hush(); show("home"); };
+$("homeBtn").onclick=()=>{ hush(); show("home"); };
+
+show("home");
+initStore();
+})();
+</script>
